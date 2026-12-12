@@ -1,0 +1,56 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Tim ma nguon
+        id: src
+        run: |
+          if [ -f settings.gradle ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          else
+            zip_file=$(ls *.zip 2>/dev/null | head -n 1)
+            if [ -z "$zip_file" ]; then
+              echo "Khong thay file .zip hoac settings.gradle trong repo"
+              exit 1
+            fi
+            mkdir -p _src
+            unzip -q -o "$zip_file" -d _src
+            echo "dir=$(dirname "$(find _src -name settings.gradle | head -n 1)")" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Cai Gradle 8.9
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gradle.zip" https://services.gradle.org/distributions/gradle-8.9-bin.zip
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$HOME"
+          echo "$HOME/gradle-8.9/bin" >> "$GITHUB_PATH"
+
+      - name: Build APK
+        run: gradle -p "${{ steps.src.outputs.dir }}" assembleRelease --no-daemon --stacktrace
+
+      - name: Dang APK len Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(find "${{ steps.src.outputs.dir }}/app/build/outputs/apk/release" -name '*.apk' | head -n 1)
+          cp "$apk" TermuxMonitor.apk
+          gh release create "v${{ github.run_number }}.${{ github.run_attempt }}" TermuxMonitor.apk \
+            --target "$GITHUB_SHA" \
+            --title "Termux Monitor v${{ github.run_number }}" \
+            --notes "Tai file TermuxMonitor.apk ben duoi roi cai dat."
