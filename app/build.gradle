@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.tienich.termuxmonitor'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.tienich.termuxmonitor'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName '1.0'
+    }
+
+    // Khoa ky co dinh de cai de ban moi len ban cu khong bi loi
+    signingConfigs {
+        personal {
+            storeFile file('key.jks')
+            storePassword 'android123'
+            keyAlias 'key'
+            keyPassword 'android123'
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.personal
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+    }
+}
